@@ -1,0 +1,1370 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SellOS — Agentic Commerce</title>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+  :root {
+    --bg-0: #060a16;
+    --bg-1: #0a1120;
+    --surface: rgba(255, 255, 255, 0.045);
+    --surface-strong: rgba(255, 255, 255, 0.07);
+    --border: rgba(160, 190, 255, 0.14);
+    --border-strong: rgba(160, 190, 255, 0.28);
+    --text-0: #eef3ff;
+    --text-1: #aab8dc;
+    --text-2: #7381a6;
+    --accent: #6ea8ff;
+    --accent-soft: rgba(110, 168, 255, 0.16);
+    --accent-line: rgba(110, 168, 255, 0.55);
+    --good: #7fe3c2;
+    --bad: #ff9d9d;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-0);
+    color: var(--text-0);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    min-height: 100%;
+  }
+
+  /* --- Atmospheric background -------------------------------------------- */
+
+  .atmosphere {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% -10%, var(--bg-1), var(--bg-0) 60%);
+  }
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.5;
+    will-change: transform;
+  }
+  .blob.b1 {
+    width: 620px; height: 620px; left: -180px; top: -160px;
+    background: radial-gradient(circle, rgba(110,168,255,0.30), rgba(110,168,255,0) 70%);
+    animation: drift1 42s ease-in-out infinite alternate;
+  }
+  .blob.b2 {
+    width: 560px; height: 560px; right: -160px; top: 10%;
+    background: radial-gradient(circle, rgba(200,220,255,0.16), rgba(200,220,255,0) 70%);
+    animation: drift2 55s ease-in-out infinite alternate;
+  }
+  .blob.b3 {
+    width: 700px; height: 700px; left: 15%; bottom: -300px;
+    background: radial-gradient(circle, rgba(110,168,255,0.20), rgba(110,168,255,0) 70%);
+    animation: drift3 60s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(60px, 40px) scale(1.08); } }
+  @keyframes drift2 { from { transform: translate(0,0) scale(1); } to { transform: translate(-50px, 70px) scale(0.96); } }
+  @keyframes drift3 { from { transform: translate(0,0) scale(1); } to { transform: translate(40px, -50px) scale(1.05); } }
+
+  .grain {
+    position: absolute; inset: 0;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .blob { animation: none !important; }
+  }
+
+  /* --- Layout -------------------------------------------------------------- */
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 20px 80px;
+  }
+
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 20px 60px rgba(0,0,0,0.35);
+  }
+
+  /* --- Hero ------------------------------------------------------------ */
+
+  .hero { text-align: center; margin-bottom: 34px; }
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 14px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    color: var(--text-1); font-size: 0.75em; letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 22px;
+  }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--good);
+    box-shadow: 0 0 0 0 rgba(127,227,194,0.6);
+    animation: pulse-dot 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0% { box-shadow: 0 0 0 0 rgba(127,227,194,0.5); }
+    70% { box-shadow: 0 0 0 7px rgba(127,227,194,0); }
+    100% { box-shadow: 0 0 0 0 rgba(127,227,194,0); }
+  }
+  h1.headline {
+    font-size: 2.1em; font-weight: 650; letter-spacing: -0.01em;
+    margin: 0 0 10px; line-height: 1.2;
+    background: linear-gradient(180deg, #ffffff, #b9caf2);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p.sub { color: var(--text-1); font-size: 0.98em; max-width: 480px; margin: 0 auto; line-height: 1.5; }
+  .disclosure {
+    font-size: 0.78em; color: var(--text-2); max-width: 520px; margin: 16px auto 0; line-height: 1.5;
+  }
+  .disclosure b { color: var(--text-1); font-weight: 600; }
+
+  /* --- Generic card chrome ------------------------------------------------ */
+
+  .card { padding: 22px; margin-bottom: 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 1em; font-weight: 600; color: var(--text-0); }
+  .card .hint { font-size: 0.82em; color: var(--text-2); margin: 0 0 14px; line-height: 1.5; }
+
+  textarea, input {
+    width: 100%; box-sizing: border-box; font: inherit; color: var(--text-0);
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; outline: none; transition: border-color .25s ease, background .25s ease;
+  }
+  textarea:focus, input:focus { border-color: var(--border-strong); background: rgba(255,255,255,0.05); }
+  textarea { resize: vertical; font-size: 1.02em; }
+  label { display: block; margin: 10px 0 4px; font-size: 0.78em; color: var(--text-2); }
+
+  button {
+    font: inherit; cursor: pointer; border: none; border-radius: 12px;
+    padding: 13px 20px; margin-top: 12px;
+    background: linear-gradient(180deg, #7fb1ff, #5a8ee6); color: #06101f; font-weight: 600;
+    transition: transform .25s ease, opacity .25s ease, box-shadow .25s ease;
+    box-shadow: 0 8px 24px rgba(90,142,230,0.25);
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(90,142,230,0.35); }
+  button:disabled { opacity: 0.35; cursor: default; transform: none; box-shadow: none; }
+  button.secondary {
+    background: var(--surface-strong); color: var(--text-0); border: 1px solid var(--border-strong); box-shadow: none;
+  }
+  button.small { padding: 8px 14px; font-size: 0.85em; margin-top: 8px; }
+
+  .scenario-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .scenario-btn {
+    padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.02); color: var(--text-1); font-size: 0.76em;
+    margin: 0; box-shadow: none; font-weight: 500;
+  }
+  .scenario-btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-0); transform: none; box-shadow: none; }
+
+  /* --- Stage track --------------------------------------------------------- */
+
+  .stage-track {
+    display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+    margin: 8px 0 26px; padding: 6px; border-radius: 999px;
+    background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+  }
+  .stage-pill {
+    flex: 1 1 auto; text-align: center; padding: 8px 10px; border-radius: 999px;
+    font-size: 0.72em; letter-spacing: 0.03em; color: var(--text-2);
+    transition: color .4s ease, background .4s ease;
+    white-space: nowrap;
+  }
+  .stage-pill.done { color: var(--good); }
+  .stage-pill.active { color: var(--bg-0); background: var(--accent); font-weight: 700; }
+
+  /* --- Stage panels: one obvious focused stage --------------------------- */
+
+  .stage-panel {
+    transition: transform .6s cubic-bezier(.2,.7,.3,1), opacity .6s ease, filter .6s ease;
+  }
+  .stage-panel[data-state="future"] { display: none; }
+  .stage-panel[data-state="active"] { transform: scale(1); opacity: 1; filter: saturate(1); }
+  .stage-panel[data-state="past"] { transform: scale(0.95); opacity: 0.5; filter: saturate(0.7); }
+  @media (prefers-reduced-motion: reduce) {
+    .stage-panel { transition: none; }
+  }
+
+  /* --- Negotiation visualization ------------------------------------------ */
+
+  .agent-track { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 6px 0 18px; }
+  .agent-node {
+    width: 100%; max-width: 360px; padding: 14px 18px; border-radius: 14px;
+    background: var(--surface-strong); border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    transform: scale(1);
+    transition: border-color .6s ease, box-shadow .6s ease, transform .6s cubic-bezier(.2,.7,.3,1), opacity .6s ease;
+  }
+  .agent-node .avatar {
+    width: 34px; height: 34px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 30%, #dce9ff, var(--accent));
+    display: flex; align-items: center; justify-content: center; font-size: 1em;
+  }
+  .agent-node.system .avatar { background: radial-gradient(circle at 35% 30%, #eef3ff, #8fa3c8); }
+  .agent-node.merchant .avatar { background: radial-gradient(circle at 35% 30%, #d6ffe9, var(--good)); }
+  .agent-node .name { font-weight: 600; font-size: 0.92em; }
+  .agent-node .role { font-size: 0.76em; color: var(--text-2); }
+  .agent-node.thinking {
+    border-color: var(--border-strong); box-shadow: 0 0 0 1px var(--accent-soft), 0 0 24px var(--accent-soft);
+    transform: scale(1.03); opacity: 1;
+  }
+  .agent-node:not(.thinking) { opacity: 0.88; }
+  @media (prefers-reduced-motion: reduce) {
+    .agent-node { transition: none; }
+  }
+  .connector { width: 2px; height: 34px; background: linear-gradient(var(--accent-line), transparent); position: relative; }
+  .connector .pulse {
+    position: absolute; left: -3px; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 10px 2px var(--accent-soft);
+    animation: travel 1.8s ease-in-out infinite;
+  }
+  @keyframes travel { 0% { top: 0%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { top: 92%; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .connector .pulse { animation: none; opacity: 0.7; top: 40%; }
+  }
+
+  .negotiation-status { text-align: center; font-size: 0.9em; color: var(--text-1); min-height: 1.4em; margin-bottom: 10px; }
+  .transcript { list-style: none; padding: 0; margin: 14px 0 0; display: flex; flex-direction: column; gap: 8px; }
+  .transcript li {
+    padding: 10px 14px; border-radius: 12px; font-size: 0.85em; line-height: 1.4;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    opacity: 0; transform: translateY(6px);
+    animation: reveal .5s ease forwards;
+  }
+  .transcript li.buyer { border-left: 2px solid var(--accent); }
+  .transcript li.merchant { border-left: 2px solid var(--good); }
+  .transcript li b { color: var(--text-0); }
+  @keyframes reveal { to { opacity: 1; transform: translateY(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .transcript li { animation: none; opacity: 1; transform: none; }
+  }
+
+  /* --- Offer card ---------------------------------------------------------- */
+
+  .offer-hero { text-align: center; padding: 8px 0 4px; }
+  .offer-product { font-size: 1.05em; font-weight: 600; margin-bottom: 4px; }
+  .offer-price-row { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 10px 0 4px; }
+  .offer-original { color: var(--text-2); text-decoration: line-through; font-size: 1em; }
+  .offer-negotiated {
+    font-size: 2em; font-weight: 700; color: var(--text-0);
+    text-shadow: 0 0 30px var(--accent-soft);
+  }
+  .offer-savings { color: var(--good); font-size: 0.85em; font-weight: 600; }
+  .offer-meta { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .offer-chip {
+    font-size: 0.75em; padding: 5px 11px; border-radius: 999px;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: var(--text-1);
+  }
+
+  /* --- Checklist ------------------------------------------------------------ */
+
+  .checklist { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 7px; }
+  .checklist li { font-size: 0.88em; display: flex; align-items: center; gap: 8px; color: var(--text-1); }
+  .checklist li.done { color: var(--text-0); }
+  .checklist li .mark { width: 16px; text-align: center; flex: none; }
+  .checklist li.done .mark { color: var(--good); }
+  .checklist li.pending .mark { color: var(--text-2); }
+  .checklist li.failed { color: var(--bad); }
+  .checklist li.failed .mark { color: var(--bad); }
+
+  /* --- Payment stage -------------------------------------------------------- */
+
+  .payment-flow { text-align: center; }
+  .payment-flow .step { font-size: 0.88em; color: var(--text-2); padding: 5px 0; transition: color .4s ease; }
+  .payment-flow .step.done { color: var(--good); }
+  .payment-flow .step.current { color: var(--text-0); font-weight: 600; }
+
+  .rail-note { font-size: 0.78em; color: var(--text-2); line-height: 1.5; }
+  .human-fallback { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+  /* --- Confirmation ---------------------------------------------------------- */
+
+  #confirmedBanner {
+    text-align: center; font-size: 1.15em; font-weight: 700; padding: 10px 0;
+    opacity: 0; transform: scale(0.97);
+    transition: opacity .8s ease, transform .8s ease;
+  }
+  #confirmedBanner.show { opacity: 1; transform: scale(1); text-shadow: 0 0 40px var(--accent-soft); }
+
+  /* --- Developer diagnostics -------------------------------------------------- */
+
+  details { margin-top: 26px; }
+  details summary {
+    cursor: pointer; color: var(--text-2); font-size: 0.82em; padding: 10px 4px;
+    list-style: none;
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary:hover { color: var(--text-1); }
+  pre {
+    background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; white-space: pre-wrap; word-break: break-all; max-height: 240px; overflow: auto;
+    font-size: 0.75em; color: var(--text-1);
+  }
+
+  [hidden] { display: none !important; }
+
+  /* --- Mode switch (Shopper | Merchant) ------------------------------------ */
+
+  .mode-switch {
+    display: flex; justify-content: center; gap: 4px; margin: 0 0 30px;
+    padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border); max-width: 260px; margin-left: auto; margin-right: auto;
+  }
+  .mode-switch button {
+    flex: 1; margin: 0; padding: 8px 16px; border-radius: 999px; font-size: 0.82em; font-weight: 600;
+    background: transparent; color: var(--text-1); box-shadow: none;
+  }
+  .mode-switch button:hover:not(:disabled) { transform: none; box-shadow: none; color: var(--text-0); }
+  .mode-switch button.active { background: var(--accent); color: var(--bg-0); }
+
+  /* --- Merchant Console ------------------------------------------------------ */
+
+  .agent-role-note {
+    display: flex; gap: 10px; align-items: flex-start; margin: 0 0 20px; padding: 14px 16px;
+    border-radius: 14px; background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+  }
+  .agent-role-note .avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 30%, #dce9ff, var(--accent));
+    display: flex; align-items: center; justify-content: center; font-size: 0.9em;
+  }
+  .agent-role-note .avatar.merchant { background: radial-gradient(circle at 35% 30%, #d6ffe9, var(--good)); }
+  .agent-role-note .role-text { font-size: 0.82em; color: var(--text-1); line-height: 1.5; }
+  .agent-role-note .role-text b { color: var(--text-0); }
+
+  .console-tabs {
+    display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 5px; border-radius: 999px;
+    background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+  }
+  .console-tab {
+    flex: 1 1 auto; text-align: center; padding: 8px 10px; border-radius: 999px; font-size: 0.78em;
+    color: var(--text-2); white-space: nowrap; cursor: pointer; transition: color .3s ease, background .3s ease;
+  }
+  .console-tab.active { color: var(--bg-0); background: var(--accent); font-weight: 700; }
+  .console-panel { display: none; }
+  .console-panel.active { display: block; }
+
+  .strategy-checks { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 4px; }
+  .strategy-check { display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: var(--text-1); }
+  .strategy-check input { width: auto; padding: 0; }
+
+  .checkbox-row { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; }
+  .checkbox-row input { width: auto; padding: 0; }
+  .checkbox-row label { margin: 0; font-size: 0.85em; color: var(--text-1); }
+
+  .product-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
+  .product-list li {
+    padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+    font-size: 0.85em; display: flex; justify-content: space-between; gap: 10px;
+  }
+  .product-list .p-name { color: var(--text-0); font-weight: 600; }
+  .product-list .p-meta { color: var(--text-2); font-size: 0.92em; white-space: nowrap; }
+
+  .activity-list { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+  .activity-item {
+    padding: 10px 14px; border-radius: 12px; font-size: 0.85em; line-height: 1.45;
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-left: 2px solid var(--border-strong);
+  }
+  .activity-item.actor-customer { border-left-color: var(--accent); }
+  .activity-item.actor-merchant { border-left-color: var(--good); }
+  .activity-item .a-type { font-size: 0.72em; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-2); margin-bottom: 3px; }
+  .activity-item .a-summary { color: var(--text-0); }
+  .activity-empty { text-align: center; color: var(--text-2); font-size: 0.85em; padding: 20px 0; }
+
+  .store-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  .store-header .store-name { font-size: 1.1em; font-weight: 650; }
+  .store-header .store-code { font-size: 0.75em; color: var(--text-2); }
+  .switch-store-link { display: inline-block; margin-top: 10px; font-size: 0.78em; color: var(--text-2); cursor: pointer; text-decoration: underline; }
+  .switch-store-link:hover { color: var(--text-1); }
+
+  @media (max-width: 560px) {
+    .page { padding: 32px 14px 60px; }
+    h1.headline { font-size: 1.6em; }
+    .stage-pill { font-size: 0.64em; padding: 7px 6px; }
+    .offer-negotiated { font-size: 1.6em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="atmosphere">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="grain"></div>
+</div>
+
+<div class="page">
+
+  <div class="mode-switch">
+    <button type="button" id="btnModeShopper" class="active">Shopper</button>
+    <button type="button" id="btnModeMerchant">Merchant</button>
+  </div>
+
+<div id="shopperView">
+
+  <div class="hero">
+    <div class="live-badge"><span class="dot"></span> Live agent session</div>
+    <h1 class="headline">Tell SellOS what you want.<br>It finds and negotiates the best available option.</h1>
+    <p class="sub">Describe what you want to buy. SellOS searches the catalogue across every available merchant, negotiates a real offer with whichever merchant has the best match — then an authorized agent initiates payment for you.</p>
+    <p class="disclosure">
+      Authorization: <b>AP2-inspired internal authorization layer</b>. Payment rail: Razorpay Checkout — completing
+      your payment still requires the Checkout step below; nothing here is autonomous end-to-end.
+    </p>
+  </div>
+
+  <details id="setup">
+    <summary>⚙ Agent authorization setup (one-time, human) — click to expand</summary>
+    <div class="card glass">
+      <h3>Human authorization</h3>
+      <p class="hint">Records a spending CONSTRAINT only — no card, token, or Razorpay object is created here. Your shopper id is the identity your spending limit is attached to; which merchant you end up buying from is discovered automatically and never selected here.</p>
+      <label>Your shopper id (any string you like — e.g. cust-priya-sharma)</label>
+      <input id="authCustomerRef" value="">
+      <label>Authorize the agent to spend up to (integer minor units, e.g. 500000 = ₹5,000.00)</label>
+      <input id="authMaxAmount" value="500000">
+      <label>Advanced: restrict to specific merchants (optional, diagnostic — comma-separated Merchant ids; leave blank to allow discovery across every active merchant)</label>
+      <input id="authAllowedMerchantIds" value="" placeholder="leave blank for all merchants">
+      <button id="btnAuthorize" class="secondary small">Authorize agent</button>
+      <div id="authStatus" class="rail-note" style="margin-top:10px;">not authorized yet</div>
+    </div>
+  </details>
+
+  <div class="card glass" id="intentCard">
+    <h3>What are you looking for today?</h3>
+    <textarea id="nlMessage" rows="2" placeholder="I want good wireless headphones under ₹4,800 with long battery life"></textarea>
+    <button id="btnFindNegotiate">Find &amp; Negotiate</button>
+  </div>
+
+  <details id="demoControls">
+    <summary>⚙ Developer / Demo Controls</summary>
+    <div class="card glass">
+      <p class="hint">These only pre-fill the request above — they never bypass negotiation, authorization, or payment. "Tenant isolation" is a developer/testing scenario, not a normal shopper concept.</p>
+      <div class="scenario-row" id="scenarioButtons"></div>
+    </div>
+  </details>
+
+  <div id="clarificationCard" class="card glass" hidden>
+    <h3>Need a little more information</h3>
+    <div id="clarificationQuestion" class="hint"></div>
+    <input id="clarificationAnswer" placeholder="your answer">
+    <button id="btnContinueClarification">Continue</button>
+  </div>
+
+  <div id="journey" hidden>
+    <div class="stage-track" id="stageTrack">
+      <div class="stage-pill" data-stage="understanding">Understanding</div>
+      <div class="stage-pill" data-stage="negotiating">Negotiating</div>
+      <div class="stage-pill" data-stage="offer">Offer</div>
+      <div class="stage-pill" data-stage="authorization">Authorization</div>
+      <div class="stage-pill" data-stage="payment">Payment</div>
+      <div class="stage-pill" data-stage="confirmed">Confirmed</div>
+    </div>
+
+    <div class="stage-panel card glass" id="panel-understanding" data-state="future">
+      <h3>Understanding request</h3>
+      <div class="agent-track">
+        <div class="agent-node system" id="systemNode"><div class="avatar">🧭</div><div><div class="name">SellOS</div><div class="role">understanding your request &amp; searching the marketplace</div></div></div>
+      </div>
+      <ul class="checklist" id="understandingList"></ul>
+    </div>
+
+    <div class="stage-panel card glass" id="panel-negotiating" data-state="future">
+      <h3>Agent negotiation</h3>
+      <div class="negotiation-status" id="negotiationStatus">Buyer Agent negotiating on your behalf…</div>
+      <div class="agent-track">
+        <div class="agent-node" id="buyerNode"><div class="avatar">🛒</div><div><div class="name">Buyer Agent</div><div class="role">representing you — negotiates within your budget</div></div></div>
+        <div class="connector"><div class="pulse"></div></div>
+        <div class="agent-node merchant" id="merchantNode"><div class="avatar">🏬</div><div><div class="name">Merchant Agent</div><div class="role">representing the store — bound by its own agent policy</div></div></div>
+      </div>
+      <ul class="transcript" id="transcriptList"></ul>
+    </div>
+
+    <div class="stage-panel card glass" id="panel-offer" data-state="future">
+      <h3>Negotiated offer</h3>
+      <div class="offer-hero">
+        <div class="offer-product" id="offerProduct"></div>
+        <div class="offer-price-row">
+          <span class="offer-original" id="offerOriginal"></span>
+          <span class="offer-negotiated" id="offerNegotiated"></span>
+        </div>
+        <div class="offer-savings" id="offerSavings"></div>
+        <div class="offer-meta" id="offerMeta"></div>
+      </div>
+    </div>
+
+    <div class="stage-panel card glass" id="panel-authorization" data-state="future">
+      <h3>Agent authorization</h3>
+      <p class="hint">Authorization ≠ payment — this only checks whether the agent is <em>allowed</em> to pay for this exact order. Nothing is charged yet.</p>
+      <ul class="checklist" id="authCheckList"></ul>
+    </div>
+
+    <div class="stage-panel card glass" id="panel-payment" data-state="future">
+      <h3>Agentic Payment</h3>
+      <p class="hint">The agent reaches this point without you clicking "Pay" — but Razorpay Checkout below still needs
+        your action to actually complete the payment. No amount is ever sent from this browser.</p>
+      <div class="payment-flow" id="paymentFlow">
+        <div class="step" data-step="verify">Authorization verified</div>
+        <div class="step" data-step="order">Razorpay order created</div>
+        <div class="step" data-step="checkout">Razorpay Checkout — complete payment</div>
+      </div>
+      <button id="btnAgentPay" class="secondary small" disabled>Retry agent-initiated payment</button>
+      <div class="human-fallback">
+        <p class="hint" style="margin-bottom:6px;">Prefer to pay directly instead? This bypasses the agent entirely.</p>
+        <button id="btnPay" class="secondary small">Pay with Razorpay Checkout (human)</button>
+      </div>
+    </div>
+
+    <div class="stage-panel card glass" id="panel-confirmed" data-state="future">
+      <h3>Payment status</h3>
+      <div class="payment-flow" id="confirmFlow">
+        <div class="step" data-step="submitted">Payment submitted</div>
+        <div class="step" data-step="webhook">Waiting for Razorpay webhook…</div>
+      </div>
+      <div id="confirmedBanner"></div>
+    </div>
+  </div>
+
+  <details>
+    <summary>Developer diagnostics — structured API, raw ids, log</summary>
+    <div class="card glass">
+      <h3>Structured negotiate (bypasses natural language)</h3>
+      <label>productId</label>
+      <input id="productId" value="" placeholder="paste a seeded Product _id">
+      <label>quantity</label>
+      <input id="quantity" value="1">
+      <label>customerId</label>
+      <input id="customerId" value="" placeholder="paste a seeded Customer _id, or leave blank">
+      <label>maxTotalAmount (integer minor units)</label>
+      <input id="maxTotalAmount" value="480000">
+      <button id="btnNegotiate" class="secondary small">POST /negotiations (structured)</button>
+      <label>offerId</label>
+      <input id="offerId" value="" readonly>
+      <button id="btnAccept" class="secondary small" disabled>POST /offers/:offerId/accept</button>
+      <label>orderId</label>
+      <input id="orderId" value="" readonly>
+    </div>
+    <h3 style="font-size:0.85em; color:var(--text-2);">Log</h3>
+    <pre id="log"></pre>
+  </details>
+
+</div><!-- /shopperView -->
+
+<div id="merchantView" hidden>
+
+  <div class="hero">
+    <div class="live-badge"><span class="dot"></span> Live agent session</div>
+    <h1 class="headline">Register your store.<br>Your agent negotiates on your terms.</h1>
+    <p class="sub">Add your catalogue and commercial policy once — SellOS's Merchant Agent represents your store in every negotiation, proposing only what your own policy allows. Shoppers never see or choose this configuration.</p>
+  </div>
+
+  <div class="agent-role-note">
+    <div class="avatar merchant">🏬</div>
+    <div class="role-text"><b>Merchant Agent</b> represents your product, inventory, pricing, and negotiation strategy. It only ever proposes terms your own Agent Policy allows below — a shopper can never select or influence this strategy.</div>
+  </div>
+
+  <div id="merchantRegisterCard" class="card glass">
+    <h3>Register your store</h3>
+    <p class="hint">Only the fields the backend actually needs — store identity, and the commercial policy your Merchant Agent will negotiate within.</p>
+
+    <label>Store name</label>
+    <input id="regName" placeholder="e.g. Nova Gadgets">
+    <label>Description (optional)</label>
+    <input id="regDescription" placeholder="A short description of your store">
+    <label>Currency</label>
+    <input id="regCurrency" value="INR">
+    <label>Business objective</label>
+    <select id="regBusinessObjective">
+      <option value="BALANCED">Balanced</option>
+      <option value="MAXIMIZE_REVENUE">Maximize revenue</option>
+      <option value="MAXIMIZE_MARGIN">Maximize margin</option>
+      <option value="CLEAR_INVENTORY">Clear inventory</option>
+    </select>
+
+    <label>Maximum discount your agent may ever offer (%)</label>
+    <input id="regMaxDiscountPercentage" value="10">
+    <label>Minimum margin your agent must always protect (%)</label>
+    <input id="regMinMarginPercentage" value="15">
+    <label>Maximum items in a single bundle</label>
+    <input id="regMaxBundleSize" value="3">
+    <label>Maximum single-offer value (₹)</label>
+    <input id="regMaxOfferAmount" value="50000">
+    <label>Maximum single-transaction value (₹)</label>
+    <input id="regMaxTransactionValue" value="100000">
+    <label>Negotiation strategies your agent may use</label>
+    <div class="strategy-checks" id="regStrategyChecks"></div>
+    <div class="checkbox-row">
+      <input type="checkbox" id="regRequiresCustomerApproval">
+      <label for="regRequiresCustomerApproval">Require explicit customer approval before finalizing</label>
+    </div>
+
+    <button id="btnRegisterMerchant">Register store</button>
+    <div id="registerStatus" class="rail-note" style="margin-top:10px;"></div>
+  </div>
+
+  <div id="merchantDashboard" hidden>
+    <div class="card glass">
+      <div class="store-header">
+        <span class="store-name" id="dashStoreName"></span>
+        <span class="store-code" id="dashStoreCode"></span>
+      </div>
+      <p class="hint" style="margin:0;">This configuration is yours only — shoppers discover your products but never see or choose this screen.</p>
+    </div>
+
+    <div class="console-tabs" id="consoleTabs">
+      <div class="console-tab active" data-tab="store">Store</div>
+      <div class="console-tab" data-tab="policy">Agent Policy</div>
+      <div class="console-tab" data-tab="activity">Live Activity</div>
+    </div>
+
+    <div class="console-panel active card glass" data-panel="store">
+      <h3>Products</h3>
+      <ul class="product-list" id="productList"></ul>
+
+      <h3 style="margin-top:18px;">Add a product</h3>
+      <label>Name</label>
+      <input id="prodName" placeholder="e.g. Wireless Earbuds">
+      <label>Description</label>
+      <input id="prodDescription" placeholder="A short product description">
+      <label>Category</label>
+      <input id="prodCategory" placeholder="e.g. Audio">
+      <label>Price (₹)</label>
+      <input id="prodPrice" value="1999">
+      <label>Cost (₹)</label>
+      <input id="prodCost" value="999">
+      <label>Inventory quantity</label>
+      <input id="prodQuantity" value="20">
+      <button id="btnAddProduct" class="secondary small">Add product</button>
+      <div id="addProductStatus" class="rail-note" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="console-panel card glass" data-panel="policy">
+      <h3>Agent Policy</h3>
+      <p class="hint">These are the ONLY boundaries your Merchant Agent negotiates within — no shopper input ever changes them.</p>
+      <label>Maximum discount (%)</label>
+      <input id="policyMaxDiscountPercentage">
+      <label>Minimum margin (%)</label>
+      <input id="policyMinMarginPercentage">
+      <label>Maximum bundle size</label>
+      <input id="policyMaxBundleSize">
+      <label>Maximum single-offer value (₹)</label>
+      <input id="policyMaxOfferAmount">
+      <label>Maximum single-transaction value (₹)</label>
+      <input id="policyMaxTransactionValue">
+      <label>Allowed negotiation strategies</label>
+      <div class="strategy-checks" id="policyStrategyChecks"></div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="policyRequiresCustomerApproval">
+        <label for="policyRequiresCustomerApproval">Require explicit customer approval before finalizing</label>
+      </div>
+      <button id="btnSavePolicy" class="secondary small">Save policy</button>
+      <div id="savePolicyStatus" class="rail-note" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="console-panel card glass" data-panel="activity">
+      <h3>Live Activity</h3>
+      <p class="hint">Real events recorded as shoppers discover and negotiate with your store — polled, never fabricated.</p>
+      <ul class="activity-list" id="activityList"></ul>
+      <div class="activity-empty" id="activityEmpty" hidden>No activity yet — try a shopper negotiation against this store.</div>
+    </div>
+
+    <div class="switch-store-link" id="btnSwitchStore">Register a different store</div>
+  </div>
+
+</div><!-- /merchantView -->
+
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const log = (label, data) => {
+    $('log').textContent = `[${new Date().toISOString()}] ${label}\n` + JSON.stringify(data, null, 2) + '\n\n' + $('log').textContent;
+  };
+
+  async function postJson(url, body) {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const json = await res.json();
+    return { status: res.status, json };
+  }
+  async function getJson(url) {
+    const res = await fetch(url);
+    const json = await res.json();
+    return { status: res.status, json };
+  }
+  async function patchJson(url, body) {
+    const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const json = await res.json();
+    return { status: res.status, json };
+  }
+
+  function showChecklist(el, items) {
+    el.innerHTML = '';
+    for (const item of items) {
+      const li = document.createElement('li');
+      li.className = item.state || (item.done ? 'done' : 'pending');
+      const mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = li.className === 'failed' ? '✕' : (li.className === 'done' ? '✓' : '…');
+      li.appendChild(mark);
+      const text = document.createElement('span');
+      text.textContent = item.label;
+      li.appendChild(text);
+      el.appendChild(li);
+    }
+  }
+
+  // --- Stage sequencing: one obvious active stage, past stages shrink/mute ---
+
+  const STAGES = ['understanding', 'negotiating', 'offer', 'authorization', 'payment', 'confirmed'];
+
+  function activateStage(stage) {
+    $('journey').hidden = false;
+    const idx = STAGES.indexOf(stage);
+    for (const s of STAGES) {
+      const i = STAGES.indexOf(s);
+      const panel = $(`panel-${s}`);
+      const pill = document.querySelector(`.stage-pill[data-stage="${s}"]`);
+      if (i < idx) {
+        panel.dataset.state = 'past';
+        pill.classList.remove('active');
+        pill.classList.add('done');
+      } else if (i === idx) {
+        panel.dataset.state = 'active';
+        pill.classList.add('active');
+        pill.classList.remove('done');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        panel.dataset.state = 'future';
+        pill.classList.remove('active', 'done');
+      }
+    }
+  }
+
+  // --- Scenario quick-fill (demo-only convenience — fills the textarea with
+  // one of the prompts documented in src/seed/seed-data.ts's
+  // RECOMMENDED_DEMO_PROMPTS; the real /negotiations call still runs
+  // normally afterward, nothing about the backend result is hardcoded here) -
+
+  const SCENARIO_PROMPTS = [
+    { label: 'Normal negotiation', prompt: 'I want good wireless headphones under ₹4,800 with long battery life' },
+    { label: 'Exact/cheap match', prompt: 'I want wireless earbuds under ₹2,500' },
+    { label: 'Substitution', prompt: 'I want premium noise cancelling headphones under ₹8,000' },
+    { label: 'Budget failure', prompt: 'I want a premium creator laptop under ₹45,000' },
+    { label: 'Tight negotiation', prompt: 'I want a running watch under ₹6,000' },
+    { label: 'Cross-sell/bundle', prompt: 'I want a premium creator laptop and something to protect it' },
+    { label: 'Tenant isolation', prompt: 'I want SoundMax wireless headphones under ₹4,999' },
+  ];
+  for (const scenario of SCENARIO_PROMPTS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'scenario-btn';
+    btn.textContent = scenario.label;
+    btn.addEventListener('click', () => {
+      $('nlMessage').value = scenario.prompt;
+      $('nlMessage').focus();
+    });
+    $('scenarioButtons').appendChild(btn);
+  }
+
+  // --- Setup: human authorization -------------------------------------------
+  //
+  // Shopper identity is customerRef, a free-form string — a real, cross-merchant
+  // identity, not a per-merchant database id, so it never appears anywhere as
+  // a Customer ObjectId. Prefilled with a friendly default so the primary flow
+  // works without opening this panel first; the user can still change it here.
+
+  if (!$('authCustomerRef').value.trim()) {
+    $('authCustomerRef').value = `cust-guest-${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  $('btnAuthorize').addEventListener('click', async () => {
+    $('btnAuthorize').disabled = true;
+    const body = { maxAmount: Number($('authMaxAmount').value), currency: 'INR', expiresInMinutes: 60 };
+    const allowedMerchantIdsRaw = $('authAllowedMerchantIds').value.trim();
+    if (allowedMerchantIdsRaw) {
+      body.allowedMerchantIds = allowedMerchantIdsRaw.split(',').map((id) => id.trim()).filter(Boolean);
+    }
+    const customerRef = $('authCustomerRef').value.trim();
+    const { status, json } = await postJson(`/customers/${encodeURIComponent(customerRef)}/authorizations`, body);
+    log(`POST /customers/${customerRef}/authorizations -> ${status}`, json);
+    $('authStatus').textContent = json.success
+      ? `ACTIVE — authorizationId=${json.data.authorizationId}, maxAmount=${json.data.maxAmount}`
+      : 'authorization failed: ' + json.message;
+    $('btnAuthorize').disabled = false;
+  });
+
+  // --- Primary natural-language flow -------------------------------------------
+
+  let currentPartialIntent = undefined;
+
+  function renderUnderstanding(intent) {
+    const items = [
+      { label: `Product: ${intent.query}`, done: true },
+      { label: `Budget: ₹${(intent.maxBudget / 100).toFixed(2)}`, done: true },
+    ];
+    if (intent.preferences && intent.preferences.length) {
+      items.push({ label: `Preference: ${intent.preferences.join(', ')}`, done: true });
+    }
+    if (intent.quantity && intent.quantity > 1) {
+      items.push({ label: `Quantity: ${intent.quantity}`, done: true });
+    }
+    showChecklist($('understandingList'), items);
+  }
+
+  function revealTranscript(transcript) {
+    const list = $('transcriptList');
+    list.innerHTML = '';
+    // The transcript array is the REAL sequence of turns the negotiation
+    // pipeline already completed — this reveals it turn-by-turn with a short
+    // stagger for legibility. It is a replay of real data, never fabricated,
+    // and is never presented as live token-by-token generation.
+    transcript.forEach((turn, i) => {
+      const li = document.createElement('li');
+      li.className = turn.actor === 'BUYER' ? 'buyer' : 'merchant';
+      li.style.animationDelay = `${i * 0.35}s`;
+      const who = turn.actor === 'BUYER' ? 'Buyer Agent' : 'Merchant Agent';
+      li.innerHTML = `<b>${who}</b> (${turn.action}): ${turn.message}`;
+      list.appendChild(li);
+    });
+  }
+
+  async function negotiate(message, previousIntent) {
+    $('clarificationCard').hidden = true;
+    activateStage('understanding');
+    $('systemNode').classList.add('thinking');
+    showChecklist($('understandingList'), [{ label: 'Understanding your request, searching the marketplace…', state: 'pending' }]);
+
+    const customerRef = $('authCustomerRef').value.trim();
+    const { status, json } = await postJson('/negotiations', { message, customerRef, previousIntent });
+    log(`POST /negotiations (natural language) -> ${status}`, json);
+    $('systemNode').classList.remove('thinking');
+
+    if (!json.success) {
+      showChecklist($('understandingList'), [{ label: json.message, state: 'failed' }]);
+      return;
+    }
+
+    const data = json.data;
+    if (data.outcome === 'NEEDS_CLARIFICATION') {
+      $('journey').hidden = true;
+      currentPartialIntent = data.partial;
+      $('clarificationCard').hidden = false;
+      $('clarificationQuestion').textContent = data.question;
+      $('clarificationAnswer').value = '';
+      $('clarificationAnswer').focus();
+      return;
+    }
+
+    if (data.intent) renderUnderstanding(data.intent);
+    activateStage('negotiating');
+    $('negotiationStatus').textContent = 'Buyer Agent negotiating on your behalf…';
+    $('buyerNode').classList.add('thinking');
+    $('merchantNode').classList.add('thinking');
+
+    if (data.outcome === 'NO_MATCHING_PRODUCT') {
+      $('negotiationStatus').textContent = 'Nothing in the catalogue could realistically reach that budget — try a different budget or product.';
+      $('buyerNode').classList.remove('thinking');
+      $('merchantNode').classList.remove('thinking');
+      return;
+    }
+    if (data.outcome === 'NO_AGREEMENT') {
+      $('negotiationStatus').textContent = 'The buyer and merchant agents could not reach an agreement this time. Try again — negotiation is non-deterministic.';
+      $('buyerNode').classList.remove('thinking');
+      $('merchantNode').classList.remove('thinking');
+      if (data.transcript) revealTranscript(data.transcript);
+      return;
+    }
+    if (data.outcome !== 'OFFER_CREATED') {
+      $('negotiationStatus').textContent = 'Negotiation did not produce an offer: ' + (data.outcome || json.message);
+      $('buyerNode').classList.remove('thinking');
+      $('merchantNode').classList.remove('thinking');
+      return;
+    }
+
+    $('negotiationStatus').textContent = 'Terms accepted — negotiated offer reached.';
+    $('buyerNode').classList.remove('thinking');
+    $('merchantNode').classList.remove('thinking');
+    if (data.transcript) revealTranscript(data.transcript);
+
+    renderOffer(data.offer, data.intent);
+    $('offerId').value = data.offer.id;
+
+    await runAccept();
+  }
+
+  function renderOffer(offer, intent) {
+    activateStage('offer');
+    const names = offer.lineItems.map((li) => li.name).join(' + ');
+    $('offerProduct').textContent = names;
+    const savings = offer.originalAmount - offer.finalAmount;
+    $('offerOriginal').textContent = savings > 0 ? `₹${(offer.originalAmount / 100).toFixed(2)}` : '';
+    $('offerNegotiated').textContent = `₹${(offer.finalAmount / 100).toFixed(2)}`;
+    $('offerSavings').textContent = savings > 0 ? `Saved ₹${(savings / 100).toFixed(2)} through negotiation` : 'Negotiated at standard price — already within budget';
+
+    const meta = $('offerMeta');
+    meta.innerHTML = '';
+    // Merchant id is a discovery outcome, not something the shopper chose —
+    // shown only as an internal/diagnostic chip, never as a required input.
+    const merchantChip = offer.merchantId ? `Merchant (diagnostic): ${offer.merchantId.slice(0, 8)}…` : null;
+    const chips = [merchantChip, `Strategy: ${offer.strategy}`].filter(Boolean);
+    if (intent && intent.quantity > 1) chips.push(`Quantity: ${intent.quantity}`);
+    if (intent && intent.preferences && intent.preferences.length) chips.push(`Preference: ${intent.preferences.join(', ')}`);
+    for (const c of chips) {
+      const chip = document.createElement('span');
+      chip.className = 'offer-chip';
+      chip.textContent = c;
+      meta.appendChild(chip);
+    }
+  }
+
+  $('btnFindNegotiate').addEventListener('click', async () => {
+    currentPartialIntent = undefined;
+    const message = $('nlMessage').value.trim();
+    if (!message) return;
+    await negotiate(message, undefined);
+  });
+
+  $('btnContinueClarification').addEventListener('click', async () => {
+    const answer = $('clarificationAnswer').value.trim();
+    if (!answer) return;
+    await negotiate(answer, currentPartialIntent);
+  });
+
+  // --- Shared: accept offer -> authorization stage -> agentic payment stage ---
+
+  async function runAccept() {
+    const offerId = $('offerId').value.trim();
+    if (!offerId) return;
+    // customerId here is the raw per-merchant Customer ObjectId used ONLY by
+    // the developer-diagnostics structured negotiate path below — the
+    // primary natural-language flow's Offer was created against a Customer
+    // record the server auto-provisioned from customerRef, whose ObjectId
+    // this browser never sees (and doesn't need: acceptOffer's customerId
+    // check is optional, used only to verify a match when supplied).
+    const customerId = $('customerId').value.trim();
+    const body = customerId ? { customerId } : {};
+    const { status, json } = await postJson(`/offers/${offerId}/accept`, body);
+    log(`POST /offers/${offerId}/accept -> ${status}`, json);
+    if (!json.success) {
+      activateStage('offer');
+      $('offerProduct').textContent = 'Could not create order: ' + json.message;
+      return;
+    }
+    $('orderId').value = json.data.order.id;
+    $('btnAccept').disabled = false;
+
+    // Honest interim state — these checks have NOT run yet; the real,
+    // authoritative result is only known once /agent-pay actually responds
+    // (rendered by runAgentPay below). This card never shows a checkmark for
+    // something the server hasn't actually verified.
+    activateStage('authorization');
+    showChecklist($('authCheckList'), [{ label: `Verifying authorization for order ₹${(json.data.order.amount / 100).toFixed(2)}…`, state: 'pending' }]);
+    $('btnPay').disabled = false;
+
+    // Automatic cascade to the agentic path — the human's next required
+    // action is completing the Razorpay Checkout modal itself, not clicking
+    // "Pay" inside SellOS.
+    await runAgentPay();
+  }
+
+  $('btnAccept').addEventListener('click', runAccept);
+
+  // --- Structured negotiate (developer diagnostics, unchanged) -----------------
+
+  $('btnNegotiate').addEventListener('click', async () => {
+    $('btnNegotiate').disabled = true;
+    const body = {
+      requestedItems: [{ productId: $('productId').value.trim(), quantity: Number($('quantity').value) }],
+      maxTotalAmount: Number($('maxTotalAmount').value),
+    };
+    const customerId = $('customerId').value.trim();
+    if (customerId) body.customerId = customerId;
+    const { status, json } = await postJson('/negotiations', body);
+    log(`POST /negotiations (structured) -> ${status}`, json);
+    if (json.success && json.data.outcome === 'OFFER_CREATED') {
+      $('offerId').value = json.data.offer.id;
+      $('btnAccept').disabled = false;
+      renderOffer(json.data.offer, null);
+    } else {
+      alert('Negotiation did not produce an Offer this time.');
+    }
+    $('btnNegotiate').disabled = false;
+  });
+
+  // --- Payment: agentic (primary) and human (fallback) -------------------------
+
+  function setPaymentStep(containerId, stepName, state) {
+    const el = document.querySelector(`#${containerId} [data-step="${stepName}"]`);
+    if (!el) return;
+    el.classList.remove('done', 'current');
+    if (state) el.classList.add(state);
+  }
+
+  function openRazorpayCheckout(orderId, razorpayOrderId, amount, currency, keyId) {
+    if (!keyId) {
+      alert('No Razorpay key id returned — RAZORPAY_KEY_ID is probably not set on the server.');
+      return;
+    }
+    setPaymentStep('paymentFlow', 'checkout', 'current');
+    const rzp = new Razorpay({
+      key: keyId,
+      order_id: razorpayOrderId,
+      amount: amount,
+      currency: currency,
+      name: 'SellOS demo',
+      description: 'Test payment — not the final UI',
+      prefill: { name: 'Test Buyer', email: 'buyer@example.com', contact: '9999999999' },
+      handler: function (response) {
+        // Checkout's own client-side callback is NOT trusted as confirmation —
+        // the real confirmation only ever comes from the existing webhook flow.
+        log('Razorpay Checkout handler fired (client-side only, not trusted)', response);
+        activateStage('confirmed');
+        setPaymentStep('confirmFlow', 'submitted', 'done');
+        setPaymentStep('confirmFlow', 'webhook', 'current');
+        pollOrderStatus(orderId);
+      },
+      modal: {
+        ondismiss: function () {
+          activateStage('confirmed');
+          setPaymentStep('confirmFlow', 'submitted', 'failed');
+          $('confirmedBanner').textContent = 'Checkout closed without completing payment.';
+          $('confirmedBanner').classList.add('show');
+        },
+      },
+    });
+    rzp.open();
+  }
+
+  async function runAgentPay() {
+    const orderId = $('orderId').value.trim();
+    activateStage('payment');
+    setPaymentStep('paymentFlow', 'verify', 'current');
+    const { status, json } = await postJson(`/orders/${orderId}/agent-pay`, {});
+    log(`POST /orders/${orderId}/agent-pay -> ${status}`, json);
+    if (!json.success) {
+      // A single honest line — the server rejected the request at some point
+      // in its deterministic check sequence; we don't know (or claim) which
+      // earlier checks passed, only that the overall gate failed.
+      activateStage('authorization');
+      showChecklist($('authCheckList'), [{ label: `Authorization gate: FAILED — ${json.message}`, state: 'failed' }]);
+      $('btnAgentPay').disabled = false;
+      return;
+    }
+    // All rendered together ONLY because a 200 response is itself proof every
+    // check in the deterministic gate passed (merchant/customer/agent
+    // binding, signature, status, expiry, budget) — see agent-payment.service.ts.
+    showChecklist($('authCheckList'), [
+      { label: 'Spending authorization verified', state: 'done' },
+      { label: 'Merchant allowed', state: 'done' },
+      { label: 'Customer matched', state: 'done' },
+      { label: 'Within spending limit', state: 'done' },
+    ]);
+    activateStage('payment');
+    setPaymentStep('paymentFlow', 'verify', 'done');
+    setPaymentStep('paymentFlow', 'order', 'done');
+    const { razorpayOrderId, amount, currency, keyId } = json.data;
+    openRazorpayCheckout(orderId, razorpayOrderId, amount, currency, keyId);
+  }
+
+  $('btnAgentPay').addEventListener('click', runAgentPay);
+
+  $('btnPay').addEventListener('click', async () => {
+    const orderId = $('orderId').value.trim();
+    const { status, json } = await postJson(`/orders/${orderId}/payment`, {});
+    log(`POST /orders/${orderId}/payment -> ${status}`, json);
+    if (!json.success) { alert('Could not create Razorpay order: ' + json.message); return; }
+    activateStage('payment');
+    const { razorpayOrderId, amount, currency, keyId } = json.data;
+    openRazorpayCheckout(orderId, razorpayOrderId, amount, currency, keyId);
+  });
+
+  // --- Confirmation polling (unchanged API, restyled) --------------------------
+
+  let pollHandle;
+  function pollOrderStatus(orderId) {
+    if (pollHandle) clearInterval(pollHandle);
+    let attempts = 0;
+    pollHandle = setInterval(async () => {
+      attempts += 1;
+      const { status, json } = await getJson(`/orders/${orderId}`);
+      log(`GET /orders/${orderId} -> ${status} (poll ${attempts})`, json);
+      if (json.success && json.data.orderStatus === 'CONFIRMED') {
+        setPaymentStep('confirmFlow', 'webhook', 'done');
+        $('confirmedBanner').textContent = '✓ Payment confirmed — paymentStatus=' + json.data.paymentStatus;
+        $('confirmedBanner').classList.add('show');
+        clearInterval(pollHandle);
+      } else if (attempts >= 40) {
+        $('confirmedBanner').textContent = 'Still not confirmed after 2 minutes — check the webhook/ngrok setup.';
+        $('confirmedBanner').classList.add('show');
+        clearInterval(pollHandle);
+      }
+    }, 3000);
+  }
+
+  // --- Mode switch: Shopper | Merchant -----------------------------------------
+  //
+  // Purely a view toggle — both screens hit the real API. The shopper never
+  // sees Merchant Console fields (merchant id, negotiation strategy, policy);
+  // the merchant never negotiates on the shopper's behalf. Defaults to Shopper.
+
+  function setMode(mode) {
+    const isMerchant = mode === 'merchant';
+    $('shopperView').hidden = isMerchant;
+    $('merchantView').hidden = !isMerchant;
+    $('btnModeShopper').classList.toggle('active', !isMerchant);
+    $('btnModeMerchant').classList.toggle('active', isMerchant);
+    if (isMerchant) {
+      startMerchantActivityPolling();
+    } else {
+      stopMerchantActivityPolling();
+    }
+  }
+
+  $('btnModeShopper').addEventListener('click', () => setMode('shopper'));
+  $('btnModeMerchant').addEventListener('click', () => setMode('merchant'));
+
+  // --- Merchant Console ----------------------------------------------------------
+  //
+  // Negotiation strategy is never a shopper input (see natural-language
+  // negotiation controller) — it is entirely determined by the Merchant
+  // Agent, itself bounded by the Agent Policy configured here. This section
+  // is the "other side" of SellOS: register a store, add products, configure
+  // policy, and watch real negotiations happen against it.
+
+  const STRATEGY_OPTIONS = ['DIRECT', 'DISCOUNT', 'CROSS_SELL', 'BUNDLE', 'SUBSTITUTE'];
+  const STRATEGY_LABELS = { DIRECT: 'Direct sale', DISCOUNT: 'Discount', CROSS_SELL: 'Cross-sell', BUNDLE: 'Bundle', SUBSTITUTE: 'Substitute' };
+
+  function renderStrategyChecks(containerId, checkedByDefault) {
+    const container = $(containerId);
+    container.innerHTML = '';
+    for (const strategy of STRATEGY_OPTIONS) {
+      const wrap = document.createElement('label');
+      wrap.className = 'strategy-check';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = strategy;
+      input.checked = checkedByDefault.includes(strategy);
+      wrap.appendChild(input);
+      wrap.appendChild(document.createTextNode(STRATEGY_LABELS[strategy]));
+      container.appendChild(wrap);
+    }
+  }
+
+  function readCheckedStrategies(containerId) {
+    return Array.from($(containerId).querySelectorAll('input[type="checkbox"]:checked')).map((el) => el.value);
+  }
+
+  renderStrategyChecks('regStrategyChecks', ['DIRECT', 'DISCOUNT']);
+
+  const MERCHANT_ID_STORAGE_KEY = 'sellos_merchant_id';
+  let currentMerchantId = null;
+  let merchantActivityPollHandle = null;
+
+  function showRegisterForm() {
+    currentMerchantId = null;
+    localStorage.removeItem(MERCHANT_ID_STORAGE_KEY);
+    $('merchantRegisterCard').hidden = false;
+    $('merchantDashboard').hidden = true;
+    stopMerchantActivityPolling();
+  }
+
+  $('btnSwitchStore').addEventListener('click', showRegisterForm);
+
+  $('btnRegisterMerchant').addEventListener('click', async () => {
+    $('btnRegisterMerchant').disabled = true;
+    const body = {
+      name: $('regName').value.trim(),
+      description: $('regDescription').value.trim() || undefined,
+      currency: $('regCurrency').value.trim() || 'INR',
+      businessObjective: $('regBusinessObjective').value,
+      policy: {
+        maxDiscountPercentage: Number($('regMaxDiscountPercentage').value),
+        minMarginPercentage: Number($('regMinMarginPercentage').value),
+        maxBundleSize: Number($('regMaxBundleSize').value),
+        maxOfferAmount: Math.round(Number($('regMaxOfferAmount').value) * 100),
+        maxTransactionValue: Math.round(Number($('regMaxTransactionValue').value) * 100),
+        allowedStrategies: readCheckedStrategies('regStrategyChecks'),
+        requiresCustomerApproval: $('regRequiresCustomerApproval').checked,
+      },
+    };
+    const { status, json } = await postJson('/merchants', body);
+    log(`POST /merchants -> ${status}`, json);
+    if (!json.success) {
+      $('registerStatus').textContent = 'Registration failed: ' + json.message;
+      $('btnRegisterMerchant').disabled = false;
+      return;
+    }
+    $('registerStatus').textContent = '';
+    localStorage.setItem(MERCHANT_ID_STORAGE_KEY, json.data.merchant.id);
+    await loadMerchantDashboard(json.data.merchant.id);
+    $('btnRegisterMerchant').disabled = false;
+  });
+
+  function renderProductList(products) {
+    const list = $('productList');
+    list.innerHTML = '';
+    if (products.length === 0) {
+      const empty = document.createElement('li');
+      empty.textContent = 'No products yet — add your first one below.';
+      empty.style.color = 'var(--text-2)';
+      list.appendChild(empty);
+      return;
+    }
+    for (const product of products) {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'p-name';
+      name.textContent = product.name;
+      const meta = document.createElement('span');
+      meta.className = 'p-meta';
+      meta.textContent = `₹${(product.price / 100).toFixed(2)} · stock ${product.inventory.quantity}`;
+      li.appendChild(name);
+      li.appendChild(meta);
+      list.appendChild(li);
+    }
+  }
+
+  function fillPolicyForm(policy) {
+    $('policyMaxDiscountPercentage').value = policy.maxDiscountPercentage;
+    $('policyMinMarginPercentage').value = policy.minMarginPercentage;
+    $('policyMaxBundleSize').value = policy.maxBundleSize;
+    $('policyMaxOfferAmount').value = (policy.maxOfferAmount / 100).toString();
+    $('policyMaxTransactionValue').value = (policy.maxTransactionValue / 100).toString();
+    $('policyRequiresCustomerApproval').checked = policy.requiresCustomerApproval;
+    renderStrategyChecks('policyStrategyChecks', policy.allowedStrategies || []);
+  }
+
+  async function loadMerchantDashboard(merchantId) {
+    const { status, json } = await getJson(`/merchants/${merchantId}`);
+    log(`GET /merchants/${merchantId} -> ${status}`, json);
+    if (!json.success) {
+      $('registerStatus').textContent = 'Could not load that store — registering a new one.';
+      showRegisterForm();
+      return;
+    }
+    currentMerchantId = merchantId;
+    localStorage.setItem(MERCHANT_ID_STORAGE_KEY, merchantId);
+    $('merchantRegisterCard').hidden = true;
+    $('merchantDashboard').hidden = false;
+    $('dashStoreName').textContent = json.data.merchant.name;
+    $('dashStoreCode').textContent = json.data.merchant.merchantCode;
+    renderProductList(json.data.products);
+    if (json.data.policy) fillPolicyForm(json.data.policy);
+    startMerchantActivityPolling();
+  }
+
+  // Console tabs (Store / Agent Policy / Live Activity)
+  document.querySelectorAll('.console-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.console-tab').forEach((t) => t.classList.remove('active'));
+      document.querySelectorAll('.console-panel').forEach((p) => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelector(`.console-panel[data-panel="${tab.dataset.tab}"]`).classList.add('active');
+    });
+  });
+
+  $('btnAddProduct').addEventListener('click', async () => {
+    if (!currentMerchantId) return;
+    $('btnAddProduct').disabled = true;
+    const body = {
+      name: $('prodName').value.trim(),
+      description: $('prodDescription').value.trim(),
+      category: $('prodCategory').value.trim(),
+      price: Math.round(Number($('prodPrice').value) * 100),
+      cost: Math.round(Number($('prodCost').value) * 100),
+      inventory: { quantity: Number($('prodQuantity').value), trackInventory: true },
+    };
+    const { status, json } = await postJson(`/merchants/${currentMerchantId}/products`, body);
+    log(`POST /merchants/${currentMerchantId}/products -> ${status}`, json);
+    if (!json.success) {
+      $('addProductStatus').textContent = 'Could not add product: ' + json.message;
+      $('btnAddProduct').disabled = false;
+      return;
+    }
+    $('addProductStatus').textContent = `Added "${json.data.product.name}".`;
+    $('prodName').value = '';
+    $('prodDescription').value = '';
+    $('prodCategory').value = '';
+    await loadMerchantDashboard(currentMerchantId);
+    $('btnAddProduct').disabled = false;
+  });
+
+  $('btnSavePolicy').addEventListener('click', async () => {
+    if (!currentMerchantId) return;
+    $('btnSavePolicy').disabled = true;
+    const body = {
+      maxDiscountPercentage: Number($('policyMaxDiscountPercentage').value),
+      minMarginPercentage: Number($('policyMinMarginPercentage').value),
+      maxBundleSize: Number($('policyMaxBundleSize').value),
+      maxOfferAmount: Math.round(Number($('policyMaxOfferAmount').value) * 100),
+      maxTransactionValue: Math.round(Number($('policyMaxTransactionValue').value) * 100),
+      allowedStrategies: readCheckedStrategies('policyStrategyChecks'),
+      requiresCustomerApproval: $('policyRequiresCustomerApproval').checked,
+    };
+    const { status, json } = await patchJson(`/merchants/${currentMerchantId}/policy`, body);
+    log(`PATCH /merchants/${currentMerchantId}/policy -> ${status}`, json);
+    $('savePolicyStatus').textContent = json.success ? 'Policy saved.' : 'Could not save policy: ' + json.message;
+    $('btnSavePolicy').disabled = false;
+  });
+
+  function renderActivity(events) {
+    const list = $('activityList');
+    list.innerHTML = '';
+    $('activityEmpty').hidden = events.length > 0;
+    for (const event of events) {
+      const li = document.createElement('li');
+      const actorClass = event.actor.type === 'CUSTOMER' ? 'actor-customer' : (event.actor.type === 'MERCHANT_AGENT' ? 'actor-merchant' : '');
+      li.className = `activity-item ${actorClass}`;
+      const type = document.createElement('div');
+      type.className = 'a-type';
+      type.textContent = event.eventType.replace(/_/g, ' ');
+      const summary = document.createElement('div');
+      summary.className = 'a-summary';
+      summary.textContent = event.summary;
+      li.appendChild(type);
+      li.appendChild(summary);
+      list.appendChild(li);
+    }
+  }
+
+  async function pollMerchantActivity() {
+    if (!currentMerchantId) return;
+    const { json } = await getJson(`/merchants/${currentMerchantId}/activity`);
+    if (json.success) renderActivity(json.data.activity);
+  }
+
+  function startMerchantActivityPolling() {
+    stopMerchantActivityPolling();
+    if (!currentMerchantId) return;
+    pollMerchantActivity();
+    merchantActivityPollHandle = setInterval(pollMerchantActivity, 4000);
+  }
+
+  function stopMerchantActivityPolling() {
+    if (merchantActivityPollHandle) {
+      clearInterval(merchantActivityPollHandle);
+      merchantActivityPollHandle = null;
+    }
+  }
+
+  // Resume a previously-registered store on reload, without ever asking the
+  // shopper-side UI (or anything else) for a merchant id.
+  (function restoreMerchantSession() {
+    const storedId = localStorage.getItem(MERCHANT_ID_STORAGE_KEY);
+    if (storedId) {
+      loadMerchantDashboard(storedId);
+    }
+  })();
+</script>
+</body>
+</html>

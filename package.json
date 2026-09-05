@@ -1,0 +1,45 @@
+{
+  "name": "sellos",
+  "version": "0.1.0",
+  "description": "SellOS - Merchant-side AI commerce platform (Razorpay AI Growth & Agentic Commerce track)",
+  "main": "dist/server/server.js",
+  "scripts": {
+    "dev": "tsx watch src/server/server.ts",
+    "build": "tsc",
+    "start": "node dist/server/server.js",
+    "lint": "eslint src",
+    "format": "prettier --write .",
+    "pretest": "tsx src/scripts/cleanup-test-databases.ts",
+    "test": "tsx --test \"src/**/*.test.ts\"",
+    "posttest": "tsx src/scripts/cleanup-test-databases.ts",
+    "test:cleanup": "tsx src/scripts/cleanup-test-databases.ts",
+    "seed": "tsx src/seed/seed.ts",
+    "smoke:gemini": "tsx src/scripts/smoke-test-gemini.ts",
+    "smoke:razorpay": "tsx src/scripts/smoke-test-razorpay.ts",
+    "smoke:groq": "tsx src/scripts/smoke-test-groq.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@google/genai": "^2.21.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "groq-sdk": "^1.6.0",
+    "mongoose": "^8.6.0",
+    "nodemon": "^3.1.14",
+    "razorpay": "^2.9.8"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.9.0",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.5.0",
+    "eslint": "^9.9.0",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.3.3",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4",
+    "typescript-eslint": "^8.2.0"
+  }
+}
