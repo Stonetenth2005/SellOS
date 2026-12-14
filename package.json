@@ -16,7 +16,8 @@
     "seed": "tsx src/seed/seed.ts",
     "smoke:gemini": "tsx src/scripts/smoke-test-gemini.ts",
     "smoke:razorpay": "tsx src/scripts/smoke-test-razorpay.ts",
-    "smoke:groq": "tsx src/scripts/smoke-test-groq.ts"
+    "smoke:groq": "tsx src/scripts/smoke-test-groq.ts",
+    "eval": "tsx src/evals/run-evals.ts"
   },
   "keywords": [],
   "author": "",
